@@ -21,7 +21,7 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "opencode";
-  version = "1.19.6";
+  version = "2.4.6";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -30,7 +30,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     owner = "anomalyco";
     repo = "opencode";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-BljW36xeL0YYUp23EetqeGaFv3CdzVF4BPE4VJ1lXGk=";
+    hash = "sha256-u/JtO1RytUbGYOaUImBDfVro8cAyxd5Crcr5tAmgxk0=";
   };
 
   node_modules = stdenvNoCC.mkDerivation {
@@ -85,7 +85,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # NOTE: Required else we get errors that our fixed-output derivation references store paths
     dontFixup = true;
 
-    outputHash = "sha256-e9gQm+Z2DDTU5eyJKVkW9sqrgXxqED5xLpdTGQLCWmc=";
+    outputHash = "sha256-HBjvYVU29cy3Wx0kQC/aMad3M2lacRNZgBOp7Ussqig=";
     outputHashAlgo = "sha256";
     outputHashMode = "recursive";
   };
