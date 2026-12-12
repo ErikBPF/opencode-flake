@@ -85,7 +85,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # NOTE: Required else we get errors that our fixed-output derivation references store paths
     dontFixup = true;
 
-    outputHash = "sha256-e9gQm+Z2DDTU5eyJKVkW9sqrgXxqED5xLpdTGQLCWmc=";
+    outputHash = "sha256-pcHPeeBBTBN9Us6hv8PAC7HhbHjvNEH1YjYaTjUwtLw=";
     outputHashAlgo = "sha256";
     outputHashMode = "recursive";
   };
