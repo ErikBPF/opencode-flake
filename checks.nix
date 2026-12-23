@@ -62,6 +62,22 @@
     '';
   };
 
+  mockReleases = pkgs.writeText "opencode-releases.json" ''
+    [
+      {"tag_name":"v2.99.0","html_url":"https://example.com/v2.99.0"},
+      {"tag_name":"v1.0.1","html_url":"https://example.com/v1.0.1"},
+      {"tag_name":"v1.0.0","html_url":"https://example.com/v1.0.0"}
+    ]
+  '';
+
+  mockCurl = pkgs.writeShellApplication {
+    name = "curl";
+    runtimeInputs = [pkgs.coreutils];
+    text = ''
+      cat ${mockReleases}
+    '';
+  };
+
   mockNixUpdate = pkgs.writeShellApplication {
     name = "nix-update";
     runtimeInputs = [pkgs.gnused];
@@ -118,27 +134,28 @@ in {
   # Defaults posture, asserted at eval time so `nix flake check --no-build`
   # already catches regressions: flake package installed, no tui.json, no
   # rtk plugin, CLAUDE.md fallback disabled.
-  defaults-posture = assert lib.assertMsg (!(defaultsFiles ? "opencode/tui.json"))
-  "tui.json rendered despite tui.enable = false";
-  assert lib.assertMsg (!(defaultsFiles ? "opencode/plugins/rtk.ts"))
-  "rtk plugin rendered despite rtk.enable = false";
-  assert lib.assertMsg (defaults.config.home.sessionVariables.OPENCODE_DISABLE_CLAUDE_CODE == "1")
-  "OPENCODE_DISABLE_CLAUDE_CODE not set";
-  assert lib.assertMsg
-  (lib.count (p: lib.hasPrefix "opencode" (lib.getName p)) defaults.config.home.packages == 1)
-  "expected exactly one opencode package in home.packages";
-  assert lib.assertMsg
-  (let
-    command = defaults.config.programs.opencode.settings.mcp.nix.command;
-  in
-    builtins.length command
-    == 1
-    && lib.hasPrefix "${builtins.storeDir}/" (builtins.head command)
-    && lib.hasSuffix "/bin/mcp-nixos" (builtins.head command))
-  "nix MCP must launch a built executable without runtime flake resolution";
-  assert lib.assertMsg (!((withoutMcp.config.programs.opencode.settings.mcp or {}) ? nix))
-  "nix MCP registered despite mcpNixos.enable = false";
-    pkgs.runCommand "opencode-defaults-posture" {} "touch $out";
+  defaults-posture =
+    assert lib.assertMsg (!(defaultsFiles ? "opencode/tui.json"))
+    "tui.json rendered despite tui.enable = false";
+    assert lib.assertMsg (!(defaultsFiles ? "opencode/plugins/rtk.ts"))
+    "rtk plugin rendered despite rtk.enable = false";
+    assert lib.assertMsg (defaults.config.home.sessionVariables.OPENCODE_DISABLE_CLAUDE_CODE == "1")
+    "OPENCODE_DISABLE_CLAUDE_CODE not set";
+    assert lib.assertMsg
+    (lib.count (p: lib.hasPrefix "opencode" (lib.getName p)) defaults.config.home.packages == 1)
+    "expected exactly one opencode package in home.packages";
+    assert lib.assertMsg
+    (let
+      command = defaults.config.programs.opencode.settings.mcp.nix.command;
+    in
+      builtins.length command
+      == 1
+      && lib.hasPrefix "${builtins.storeDir}/" (builtins.head command)
+      && lib.hasSuffix "/bin/mcp-nixos" (builtins.head command))
+    "nix MCP must launch a built executable without runtime flake resolution";
+    assert lib.assertMsg (!((withoutMcp.config.programs.opencode.settings.mcp or {}) ? nix))
+    "nix MCP registered despite mcpNixos.enable = false";
+      pkgs.runCommand "opencode-defaults-posture" {} "touch $out";
 
   updater-v2-mutation-only =
     pkgs.runCommand "opencode-v2-updater-mutation-only" {
@@ -152,6 +169,12 @@ in {
     cp -r ${self} source
     chmod -R u+w source
     cd source
+    status=0
+    PATH="${mockUpdateNix}/bin:${mockCurl}/bin:${pkgs.jq}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin" \
+      ${pkgs.bash}/bin/bash ./scripts/update-opencode.sh --check > check-output 2>&1 || status=$?
+    test "$status" = 1
+    grep -Fq 'latest:  1.0.1' check-output
+    grep -Fq 'release: https://example.com/v1.0.1' check-output
     PATH="${mockUpdateNix}/bin:${mockNixUpdate}/bin:${pkgs.jq}/bin:${pkgs.bash}/bin:${pkgs.coreutils}/bin:${pkgs.gnused}/bin:${pkgs.gnugrep}/bin" \
       ${pkgs.bash}/bin/bash ./scripts/update-opencode.sh --version 9.9.9
     grep -Fq 'version = "9.9.9";' packages/opencode/package.nix
