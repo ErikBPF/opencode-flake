@@ -14,7 +14,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    mcp-nixos.url = "github:utensils/mcp-nixos/v2.4.3";
+    mcp-nixos.url = "github:utensils/mcp-nixos/v3.2.0";
   };
 
   outputs = inputs @ {
